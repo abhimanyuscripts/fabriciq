@@ -1,0 +1,6 @@
+order_id,buyer,item,qty,due_date
+SO-1041,Retailer A,Black trouser,600,2027-01-10
+SO-1042,Retailer B,Black trouser,900,2027-01-20
+SO-1043,Retailer C,White shirt,500,2027-01-15
+SO-1044,Retailer A,Blue jeans,300,2027-01-25
+SO-1045,Retailer D,Cotton kurta,120,2027-01-12

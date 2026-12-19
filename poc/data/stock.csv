@@ -1,0 +1,10 @@
+fabric,lot_id,metres,status
+Black twill 58in,BT-101,1200,in_stock
+Black twill 58in,BT-102,450,in_stock
+Black twill 58in,BT-103,800,on_order
+Navy twill 58in,NT-201,900,in_stock
+White poplin 58in,WP-301,1500,in_stock
+White poplin 58in,WP-302,700,in_stock
+Indigo denim 58in,ID-401,600,in_stock
+Indigo denim 58in,ID-402,1000,on_order
+Printed cotton 44in,PC-501,400,in_stock

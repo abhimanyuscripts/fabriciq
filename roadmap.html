@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FabricIQ build roadmap</title>
+<meta name="claude:search" content="A one-hour build roadmap for FabricIQ, an AI inventory and purchase planner for garment manufacturers. It covers the focus area, the tech stack, how Claude is used, two textile edge cases and a 60-minute plan for five people, with file formats and the purchase rule. Indigo and white planning document with a timeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1230);--ink:light-dark(#151a3a,#eef0ff);--mut:light-dark(#545a7a,#a9aed0);--ind:light-dark(#26338a,#7f8cf0);--indf:light-dark(#26338a,#1b2260);--pale:light-dark(#eceefb,#161c48);--line:light-dark(#d5d9ef,#2c3470);--pink:#d62f5f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1100px;margin:0 auto}
+.hd{background:var(--indf);color:#fff}
+h1{font-size:clamp(34px,5vw,50px);line-height:1.05;margin:0 0 16px;font-weight:800}
+.hd p{max-width:66ch;margin:0 0 10px;color:#dfe2ff}
+.hd .lead{font-size:clamp(18px,2vw,21px);color:#fff}
+.hd strong{color:#fff}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.12;margin:0 0 16px;font-weight:800}
+h3{font-size:18px;margin:0 0 8px}
+p,li{max-width:70ch}
+.alt{background:var(--pale)}
+.nav{padding-block:6px;border-bottom:1px solid var(--line)}
+.nav .in{display:flex;gap:4px 20px;white-space:nowrap;overflow-x:auto}
+.nav a{color:var(--ind);font-weight:600;text-decoration:none;padding:12px 0;flex:none}
+.nav a:hover{text-decoration:underline}
+a:focus-visible,button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+ul{padding-left:20px;margin:0}
+li{margin-bottom:8px}
+.lbl{font-size:14px;color:var(--mut);margin:0 0 6px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 18px}
+.chain span{padding:8px 14px;border-radius:99px;font-weight:600;font-size:15px}
+.chain .on{background:var(--ind);color:var(--bg)}
+.chain .off{border:1.5px dashed var(--mut);color:var(--mut)}
+.chain i{font-style:normal;color:var(--mut)}
+figure{margin:0}
+figure svg{display:block;width:100%;max-width:620px;height:auto;margin:0 auto;color:var(--ink)}
+figcaption{max-width:60ch;margin:16px auto 0;color:var(--mut);text-align:center}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:600}
+td:first-child{font-weight:600}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;background:var(--pale);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.alt code{background:var(--bg)}
+.note{color:var(--mut);font-size:15px;margin:14px 0 0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px 40px}
+.cols p{margin:0 0 10px}
+.ph{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:4px 16px;align-items:center;margin-bottom:12px}
+.tr{position:relative;height:16px;background:var(--line);border-radius:4px}
+.tr i{position:absolute;top:0;bottom:0;background:var(--ind);border-radius:4px}
+.ph small{grid-column:2;color:var(--mut);font-size:14px}
+@media(max-width:600px){.ph{grid-template-columns:minmax(0,1fr)}.ph small{grid-column:1}}
+.demo{list-style:none;padding:0;margin:0}
+.demo li{display:grid;grid-template-columns:3.5em minmax(0,1fr);gap:12px;max-width:none}
+.demo b{color:var(--ind);font-variant-numeric:tabular-nums}
+.code{background:var(--indf);color:#eef0ff;border-radius:10px;overflow:hidden}
+.code .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-bottom:1px solid #ffffff22;font-size:14px}
+.code pre{margin:0;padding:16px;overflow-x:auto;font:14px/1.6 ui-monospace,Menlo,monospace}
+#copy{min-height:44px;padding:6px 16px;border:0;border-radius:8px;background:#fff;color:#1b2260;font:600 15px Archivo,system-ui,sans-serif;cursor:pointer}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:16px}
+.steps li{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:4px 16px;max-width:none;margin:0}
+.steps b{color:var(--ind)}
+@media(max-width:600px){.steps li{grid-template-columns:minmax(0,1fr)}}
+footer{color:var(--mut);font-size:14px}
+footer a{color:inherit}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:400}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hd">
+  <div class="in">
+    <h1>FabricIQ build roadmap</h1>
+    <p class="lead">Build an AI inventory and purchase planner for garment units. One forecast tells the owner what fabric to buy, how much and by when. Claude cleans up their messy files and explains the plan, and every number is computed in code.</p>
+    <p><strong>Approach:</strong> work the way a forward-deployed engineer does. Start from one factory's real files and workflow, ship a slice that saves money, then expand.</p>
+    <p><strong>First 5 minutes, everyone:</strong> agree the file columns and function names (in the 60-minute plan), create one GitHub repo, install the packages, get Claude API access.</p>
+  </div>
+</header>
+
+<nav class="band nav" aria-label="Sections">
+  <div class="in">
+    <a href="#focus">Focus</a><a href="#stack">Tech stack</a><a href="#ai">How AI fits</a><a href="#edge">Edge cases</a><a href="#plan">60-minute plan</a>
+  </div>
+</nav>
+
+<section class="band" id="focus">
+  <div class="in two">
+    <div>
+      <h2>Focus on inventory and purchasing</h2>
+      <ul>
+        <li><strong>Most common.</strong> Every manufacturer buys material and holds stock, whatever it makes.</li>
+        <li><strong>Where cash gets stuck.</strong> Fabric is usually the biggest single cost of a garment, and holding stock costs about 20–30% of its value a year.</li>
+        <li><strong>The data already exists.</strong> Sales, purchases and stock sit in Tally and Excel, so an FDE can go live in days with no machines or sensors.</li>
+        <li><strong>Fits the hour.</strong> It ends in a number the owner understands: how many metres of fabric to buy, and how much cash that frees.</li>
+      </ul>
+    </div>
+    <div>
+      <p class="lbl">Built in the hour</p>
+      <div class="chain"><span class="on">Forecast</span><i>→</i><span class="on">Purchasing</span><i>→</i><span class="on">Inventory</span></div>
+      <p class="lbl">Next, on the same forecast</p>
+      <div class="chain"><span class="off">Production</span><span class="off">Distribution</span><span class="off">Marketing</span></div>
+      <p class="note">The fabric yield calculator we already built becomes the "metres per piece" step inside purchasing.</p>
+    </div>
+  </div>
+</section>
+
+
+<section class="band alt" id="stack">
+  <div class="in">
+    <h2>One Python app, five people, no servers to manage</h2>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Layer</th><th>What we use</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>App and screens</td><td>Python + Streamlit (file upload, charts and chat box are built in)</td><td>One language for data and UI. The API key stays on the server. Free hosting on Streamlit Community Cloud</td></tr>
+          <tr><td>Data</td><td>pandas, openpyxl (reads .xlsx), CSV files; SQLite later</td><td>Reads the exports factories already have</td></tr>
+          <tr><td>Forecast</td><td>pandas: seasonal baseline plus festival uplift; statsmodels or Prophet later</td><td>Explainable, and needs no training servers</td></tr>
+          <tr><td>Planning rules</td><td>Plain Python functions</td><td>Bill of materials, safety stock, lead times and dye lots must be exact and testable</td></tr>
+          <tr><td>AI</td><td>Claude API, model <code>claude-opus-5-5</code>, Python SDK <code>anthropic</code></td><td>Structured JSON output, reads PDFs and photos, answers in plain Hindi or English</td></tr>
+          <tr><td>Build</td><td>One GitHub repo, Claude Code</td><td>Five people in one codebase; AI writes the boilerplate</td></tr>
+          <tr><td>After the hackathon</td><td>WhatsApp Business Platform (Cloud API), Tally XML/ODBC, Google Sheets</td><td>Alerts where owners already are; live data instead of manual exports</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note"><strong>Claude API access:</strong> on the demo laptop, install Anthropic's CLI with <code>brew install anthropics/tap/ant</code>, then run <code>ant auth login</code>. That is a browser sign-in with a Claude Console account (separate from claude.ai) that has API credits. For the deployed app, put an API key in Streamlit Secrets.</p>
+  </div>
+</section>
+
+<section class="band" id="ai">
+  <div class="in">
+    <h2>Claude does three jobs; numbers come from code</h2>
+    <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Job</th><th>What Claude does</th><th>What our code does</th></tr></thead>
+        <tbody>
+          <tr><td>Smart import</td><td>Reads the column names and 5 sample rows of any export, and returns a mapping to our format as JSON (structured outputs). It also fixes units and matches item names, such as "Pant-32 Blk" and "Black trouser 32".</td><td>pandas applies the mapping to every row, so the full file never goes to the model</td></tr>
+          <tr><td>Ask FabricIQ</td><td>Answers the owner's question in Hindi or English, using only the forecast and buy-list tables we send with the question</td><td>Computes every number in those tables</td></tr>
+          <tr><td>Bill reader (if time)</td><td>Reads a photo or PDF of a supplier bill into line items: fabric, lot, metres, rate</td><td>A person confirms before stock is updated</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">The forecast itself is statistics in pandas, not a language model. A person approves every purchase order.</p>
+  </div>
+</section>
+
+<section class="band alt" id="edge">
+  <div class="in">
+    <h2>Two textile problems automation solves</h2>
+    <div class="cols">
+      <div>
+        <h3>Festival dates move every year</h3>
+        <p><strong>Problem.</strong> Diwali falls in October or November depending on the Hindu calendar, and Eid comes about 11 days earlier each year. A "same month last year" plan puts the peak in the wrong month, so fabric arrives after the rush.</p>
+        <p><strong>Automation.</strong> Forecast by weeks before each festival, using a festival calendar, then work backwards: order-by date = peak week − production time − supplier lead time. The owner gets an alert a week before that date.</p>
+      </div>
+      <div>
+        <h3>Dye-lot shade mismatch</h3>
+        <p><strong>Problem.</strong> Rolls of the same colour from different dye lots differ slightly in shade. Mixed in one garment they cause rejections, and a mid-season reorder usually comes from a new lot.</p>
+        <p><strong>Automation.</strong> Every roll is stored with its lot ID. The planner cuts lot by lot so each garment's panels come from one lot. It flags orders that need more than one lot before cutting, and sizes reorders so one season's need comes from a single lot.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="plan">
+  <div class="in">
+    <h2>60 minutes: build in parallel, integrate at minute 30</h2>
+    <div class="ph"><b>0–5 min · Set up</b><span class="tr"><i style="left:0;width:8.33%"></i></span><small>Everyone: file columns and function names, repo, packages, Claude access</small></div>
+    <div class="ph"><b>5–30 min · Build</b><span class="tr"><i style="left:8.33%;width:41.67%"></i></span><small>Each person builds one module behind an agreed function</small></div>
+    <div class="ph"><b>30–42 min · Integrate</b><span class="tr"><i style="left:50%;width:20%"></i></span><small>Wire everything into the Streamlit app and run it end to end on sample data</small></div>
+    <div class="ph"><b>42–50 min · Test</b><span class="tr"><i style="left:70%;width:13.33%"></i></span><small>Both edge cases, plus one deliberately messy Excel file</small></div>
+    <div class="ph"><b>50–60 min · Rehearse</b><span class="tr"><i style="left:83.33%;width:16.67%"></i></span><small>Freeze the code, practise the 3-minute demo, record a backup video</small></div>
+
+    <div class="scroll" style="margin-top:28px">
+      <table class="stack">
+        <thead><tr><th>Person</th><th>Owns</th><th>Minutes 5–30</th><th>Minutes 30–60</th></tr></thead>
+        <tbody>
+          <tr><td>P1 · FDE lead</td><td>Story, data contract, demo</td><td>Problem and architecture slides; demo script</td><td>End-to-end test; presents</td></tr>
+          <tr><td>P2 · Data and forecast</td><td><code>forecast()</code></td><td>Two years of weekly sales for 5 items with festival peaks; the forecast function</td><td>Checks the festival weeks look right</td></tr>
+          <tr><td>P3 · Planner</td><td><code>purchase_plan()</code></td><td>Buy quantity, safety stock, order-by dates, dye-lot check</td><td>Tests both edge cases</td></tr>
+          <tr><td>P4 · AI</td><td><code>map_columns()</code>, <code>ask()</code></td><td>Smart import and Ask FabricIQ with Claude; bill reader if time</td><td>Tests the messy Excel file</td></tr>
+          <tr><td>P5 · App</td><td>Streamlit app</td><td>Upload, charts, buy list, chat box; wires in everyone's functions</td><td>Deploys, or records the backup video</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note"><strong>Files (agree in minute one):</strong> <code>sales.csv</code> date, item, size, city, qty · <code>stock.csv</code> fabric, lot_id, metres, status (in_stock or on_order) · <code>bom.csv</code> item, fabric, metres_per_piece (yield calculator, wastage included) · <code>suppliers.csv</code> fabric, lead_days, price_per_m · <code>festivals.csv</code> festival, date</p>
+    <p class="note"><strong>Planner rule:</strong> buy = forecast × metres per piece + safety stock − in stock − on order. Safety stock ≈ 1.65 × weekly demand std-dev × √(lead time in weeks), about 95% in stock.</p>
+  </div>
+</section>
+
+
+
+<footer class="band">
+  <div class="in">Holding cost of about 20–30% of stock value a year is a common rule of thumb (<a href="https://fitsmallbusiness.com/inventory-carrying-cost/">Fit Small Business</a>).</div>
+</footer>
+
+<script>
+{
+  const btn = document.getElementById('copy');
+  btn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById('contract').textContent);
+      btn.textContent = 'Copied';
+    } catch (e) {
+      btn.textContent = 'Select the text to copy';
+    }
+    setTimeout(() => { btn.textContent = 'Copy'; }, 2500);
+  });
+}
+</script>
+</body>
+</html>

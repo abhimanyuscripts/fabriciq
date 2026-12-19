@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FabricIQ yield planner</title>
+<meta name="claude:search" content="A fabric yield planner for garment factories. Enter rolls of cloth, width, garment type, size ratio and wastage, and it estimates how many pieces the fabric will make, where every metre goes, thread and trims needed, and how much fabric to order for a target quantity. It learns a correction factor from past batches. Indigo and white calculator with a drawn fabric roll.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1230);--ink:light-dark(#151a3a,#eef0ff);--mut:light-dark(#545a7a,#a9aed0);
+--ind:light-dark(#26338a,#5f6fe0);--indf:light-dark(#26338a,#1b2260);--pale:light-dark(#eceefb,#171d4a);
+--line:light-dark(#d5d9ef,#2c3470);--pink:#ff4f7b;--def:#d93a52;--shr:light-dark(#aeb8ec,#6c79c9);--end:light-dark(#8d92ad,#7d83a6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+header{background:var(--indf);color:#fff}
+header .in{display:flex;flex-wrap:wrap;gap:8px 32px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:6px 0 0;max-width:60ch;color:#d9ddff}
+h2{font-size:clamp(24px,3vw,34px);line-height:1.1;margin:0 0 6px;font-weight:800}
+h3{font-size:17px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 20px;max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+form{display:grid;gap:18px}
+fieldset{border:0;padding:0;margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 12px}
+legend{font-weight:800;font-size:15px;padding:0;margin-bottom:8px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+label.w{grid-column:1/-1}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+input,select{min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.ratio{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ratio label{text-align:center}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:var(--ind);color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ind);border:1.5px solid var(--line)}
+.hero{background:var(--pale);border-radius:14px;padding:clamp(16px,3vw,28px)}
+.big{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.big b{font-size:clamp(56px,10vw,104px);line-height:1;font-weight:800;color:var(--ind)}
+.big span{font-size:clamp(20px,2.4vw,26px);font-weight:800}
+.note{color:var(--mut);font-size:14px;margin:6px 0 0}
+.note strong{color:var(--ink)}
+.chip{display:inline-block;background:var(--pink);color:#fff;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600}
+svg#roll{width:100%;height:190px;display:block;margin:14px 0 4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:18px 0}
+.kpis div{border-top:2px solid var(--line);padding-top:8px}
+.kpis b{display:block;font-size:24px;font-weight:800}
+.kpis small{color:var(--mut);font-size:13px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:8px}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px}
+.row .bar{height:14px;background:var(--line);border-radius:4px;overflow:hidden}
+.row .bar i{display:block;height:100%;border-radius:4px}
+.row em{font-style:normal;text-align:end;font-variant-numeric:tabular-nums}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.alt{background:var(--pale)}
+.rev{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:700px){.rev{grid-template-columns:minmax(0,1fr)}}
+.out{font-size:clamp(22px,3vw,30px);font-weight:800;line-height:1.2}
+.out small{display:block;font-size:15px;font-weight:400;color:var(--mut);margin-top:6px}
+.cal{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:16px}
+.cal label{flex:1 1 150px}
+.scroll{overflow-x:auto}
+.x{background:transparent;color:var(--def);padding:4px 10px;min-height:36px}
+footer{color:var(--mut);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+  <div class="in">
+    <div>
+      <h1>FabricIQ yield planner</h1>
+      <p>Know how many garments your fabric will really make before you buy it, after cutting waste, defects, shrinkage and rejections.</p>
+    </div>
+  </div>
+</header>
+
+<main class="band">
+  <div class="in grid">
+    <form id="f" autocomplete="off">
+      <fieldset>
+        <legend>Garment</legend>
+        <label class="w">Garment type
+          <select id="garment"></select>
+        </label>
+        <label>Fabric per piece (m)
+          <input id="base" type="number" step="0.05" min="0.1" value="1.30">
+        </label>
+        <label>Thread per piece (m)
+          <input id="thread" type="number" step="10" min="0" value="180">
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Fabric bought</legend>
+        <label>Number of rolls
+          <input id="rolls" type="number" min="1" step="1" value="20">
+        </label>
+        <label>Metres per roll
+          <input id="rollLen" type="number" min="1" step="1" value="50">
+        </label>
+        <label>Width (inches)
+          <select id="width">
+            <option value="36">36″</option>
+            <option value="44" selected>44″</option>
+            <option value="58">58″</option>
+            <option value="60">60″</option>
+          </select>
+        </label>
+        <label>Price per metre (₹)
+          <input id="price" type="number" min="0" step="5" value="180">
+        </label>
+      </fieldset>
+
+      <fieldset class="ratio">
+        <legend>Size ratio</legend>
+        <label>S<input id="r_S" type="number" min="0" step="1" value="1"></label>
+        <label>M<input id="r_M" type="number" min="0" step="1" value="2"></label>
+        <label>L<input id="r_L" type="number" min="0" step="1" value="2"></label>
+        <label>XL<input id="r_XL" type="number" min="0" step="1" value="1"></label>
+        <label>XXL<input id="r_XXL" type="number" min="0" step="1" value="0"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Losses</legend>
+        <label>Cutting efficiency %
+          <input id="eff" type="number" min="50" max="98" step="1" value="82">
+        </label>
+        <label>Shrinkage %
+          <input id="shr" type="number" min="0" max="20" step="0.5" value="3">
+        </label>
+        <label>Fabric defects %
+          <input id="def" type="number" min="0" max="20" step="0.5" value="2">
+        </label>
+        <label>Roll-end loss (m/roll)
+          <input id="endl" type="number" min="0" step="0.1" value="0.5">
+        </label>
+        <label>Sewing rejection %
+          <input id="rej" type="number" min="0" max="20" step="0.5" value="2">
+        </label>
+        <label>Thread cone length (m)
+          <input id="cone" type="number" min="100" step="100" value="5000">
+        </label>
+      </fieldset>
+      <p class="note">Fabric per piece is for size M on 58″ fabric, before wastage. Defaults are typical industry figures: change them to your factory's numbers.</p>
+    </form>
+
+    <section class="hero" aria-live="polite">
+      <div class="big"><b id="bigN">0</b><span id="bigL">pieces</span></div>
+      <p class="note" id="bigNote"></p>
+      <svg id="roll" role="img" aria-label="Fabric roll showing where every metre goes"></svg>
+      <div class="kpis" id="kpis"></div>
+      <div class="two">
+        <div>
+          <h3>Where the fabric goes</h3>
+          <div class="rows" id="where"></div>
+        </div>
+        <div>
+          <h3>Pieces by size</h3>
+          <div class="rows" id="sizes"></div>
+          <h3 style="margin-top:20px">Thread and trims to order</h3>
+          <div class="rows" id="trims"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<section class="band alt">
+  <div class="in">
+    <h2>How much fabric should you order?</h2>
+    <p class="sub">Enter the buyer's order quantity. Uses the garment, width, size ratio, losses and the factory factor learned below.</p>
+    <div class="rev">
+      <label>Finished pieces needed
+        <input id="target" type="number" min="1" step="50" value="1000">
+      </label>
+      <div class="out" id="revOut"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="in">
+    <h2>The estimate learns from your real batches</h2>
+    <p class="sub">After each production run, enter the fabric used and the good pieces you actually got. FabricIQ compares that to its own prediction and learns a correction factor for each garment in your factory.</p>
+    <form class="cal" id="calForm">
+      <label>Fabric used (m)
+        <input id="cal_m" type="number" min="1" step="1" value="800">
+      </label>
+      <label>Good pieces actually made
+        <input id="cal_act" type="number" min="0" step="1" value="320">
+      </label>
+      <button type="submit">Add batch for this garment</button>
+      <button type="button" class="ghost" id="calReset">Reset to samples</button>
+    </form>
+    <p class="note" id="calNote"></p>
+    <div class="scroll">
+      <table class="stack" id="calTable">
+        <thead><tr><th>Date</th><th>Garment</th><th class="n">Fabric (m)</th><th class="n">Predicted</th><th class="n">Actual</th><th class="n">Accuracy</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band alt">
+  <div class="in">
+    <h2>Twelve problems a garment factory can automate away</h2>
+    <p class="sub">This planner is module 1. The same data then feeds the rest of the factory.</p>
+    <table class="stack">
+      <thead><tr><th>Problem today</th><th>AI or automation fix</th><th>What it saves</th></tr></thead>
+      <tbody id="road"></tbody>
+    </table>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="in">Estimates are approximations based on the inputs above. Width scaling assumes pattern pieces nest similarly on narrower or wider fabric.</div>
+</footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const num = id => parseFloat($(id).value) || 0;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = (n, d = 0) => Number(n).toLocaleString('en-IN', {maximumFractionDigits: d, minimumFractionDigits: d});
+const SIZES = ['S','M','L','XL','XXL'];
+const SF = [0.92, 1, 1.08, 1.16, 1.25];
+
+const G = {
+  pant:   {name:'Trouser / pant', plural:'pants', base:1.30, thread:180, trims:[['Buttons',1],['Zippers',1],['Hook and bar sets',1],['Labels',2]]},
+  jeans:  {name:'Jeans', plural:'jeans', base:1.40, thread:220, trims:[['Shank buttons',1],['Rivets',5],['Zippers',1],['Labels',3]]},
+  shirt:  {name:'Shirt, full sleeve', plural:'shirts', base:1.60, thread:140, trims:[['Buttons',11],['Collar interlining',1],['Labels',2]]},
+  kurta:  {name:'Kurta', plural:'kurtas', base:2.25, thread:160, trims:[['Buttons',4],['Labels',2]]},
+  tshirt: {name:'T-shirt', plural:'T-shirts', base:0.90, thread:110, trims:[['Labels',2]]},
+  skirt:  {name:'Skirt', plural:'skirts', base:1.00, thread:90, trims:[['Zippers',1],['Buttons',1],['Labels',1]]}
+};
+$('garment').innerHTML = Object.entries(G).map(([k, g]) => `<option value="${k}">${g.name}</option>`).join('');
+
+const ROAD = [
+  ['Wrong fabric quantity ordered', 'Yield estimator and reverse planner (this page)', 'No over-buying, no mid-order stoppage'],
+  ['15–25% of fabric lost between pattern pieces', 'Auto marker making: an algorithm nests pattern pieces with the least gap', 'About 3–8% fabric saved'],
+  ['Defects found only after cutting or stitching', 'Camera and computer vision on the inspection table grade every roll', 'Bad fabric removed before cutting'],
+  ['Shade difference between rolls', 'Colour-sensor shade grouping so matching rolls are cut together', 'Fewer shade rejections'],
+  ['Thread, buttons, zippers run out mid-order', 'Auto bill of materials and stock alerts from each order', 'Production never waits for trims'],
+  ['No idea where an order is on the floor', 'QR code on every bundle, scanned at each machine; live dashboard and buyer updates', 'Real-time order tracking'],
+  ['Unbalanced sewing lines, idle operators', 'AI line balancing from scan data and time per operation', 'More output per line'],
+  ['Stitching defects caught too late', 'Vision QC at end of line with a defect map per operator', 'Less rework, targeted training'],
+  ['Guessing which sizes and styles to make', 'Demand forecasting from past orders; suggests the size ratio', 'Less dead stock'],
+  ['Sudden machine breakdowns', 'Predictive maintenance from vibration and power sensors', 'Less downtime'],
+  ['Leftover fabric thrown away', 'Leftover inventory with suggested small products from cut pieces', 'Waste turned into revenue'],
+  ['Manual costing sheets', 'Auto costing per piece: fabric, trims, labour, overhead', 'Faster, accurate quotes']
+];
+$('road').innerHTML = ROAD.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('');
+
+function params(over = {}) {
+  return Object.assign({
+    g: $('garment').value, rolls: num('rolls'), len: num('rollLen'), W: num('width') || 58,
+    price: num('price'), base: num('base'), thread: num('thread'), cone: num('cone') || 5000,
+    ratio: SIZES.map(s => Math.max(0, Math.round(num('r_' + s)))),
+    shr: num('shr') / 100, def: num('def') / 100, endl: num('endl'),
+    eff: Math.max(num('eff'), 30) / 100, rej: num('rej') / 100
+  }, over);
+}
+
+function calc(p) {
+  const gross = Math.max(0, p.rolls * p.len);
+  const ends = Math.min(gross, p.rolls * p.endl);
+  const a1 = gross - ends, defect = a1 * p.def, a2 = a1 - defect, shrink = a2 * p.shr;
+  const usable = Math.max(0, a2 - shrink);
+  const net = SF.map(f => p.base * 58 / p.W * f);
+  const per = net.map(n => n / p.eff);
+  const ratio = p.ratio.some(r => r > 0) ? p.ratio : [0, 1, 0, 0, 0];
+  const setC = ratio.reduce((s, r, i) => s + r * per[i], 0);
+  const cnt = [0, 0, 0, 0, 0];
+  if (setC > 0) {
+    const sets = Math.floor(usable / setC);
+    ratio.forEach((r, i) => cnt[i] = r * sets);
+    let rem = usable - sets * setC;
+    for (let i = 0; i < 5; i++) if (ratio[i] > 0 && rem >= per[i]) { cnt[i]++; rem -= per[i]; }
+  }
+  const cut = cnt.reduce((a, b) => a + b, 0);
+  const inG = cnt.reduce((s, c, i) => s + c * net[i], 0);
+  const cutW = cnt.reduce((s, c, i) => s + c * (per[i] - net[i]), 0);
+  const left = Math.max(0, usable - inG - cutW);
+  const good = Math.floor(cut * (1 - p.rej));
+  const avgPer = setC / ratio.reduce((a, b) => a + b, 0);
+  return {gross, ends, defect, shrink, usable, cnt, cut, inG, cutW, left, good, ratio, avgPer};
+}
+
+/* ---- learned factory factor ---- */
+const KEY = 'fabriciq.batches.v1';
+let batches = [];
+function save() { try { localStorage.setItem(KEY, JSON.stringify(batches)); } catch (e) {} }
+function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function predictFor(g, m) {
+  const p = params({g});
+  const rolls = Math.max(1, Math.round(m / (p.len || 50)));
+  return calc(Object.assign(p, {rolls, len: m / rolls})).good;
+}
+function seed() {
+  const base = params({g: 'pant', base: G.pant.base});
+  const mk = (date, m, k) => {
+    const rolls = Math.max(1, Math.round(m / 50));
+    const pred = calc(Object.assign({}, base, {rolls, len: m / rolls})).good;
+    return {date, g: 'pant', m, pred, act: Math.round(pred * k), sample: true};
+  };
+  return [mk('2026-11-04', 600, 0.95), mk('2026-11-18', 1000, 0.93), mk('2026-12-02', 750, 0.96)];
+}
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(s)) batches = s.filter(b => b && G[b.g] && b.pred > 0); else batches = seed(); } catch (e) { batches = seed(); }
+
+function factor(g) {
+  const bs = batches.filter(b => b.g === g);
+  const p = bs.reduce((s, b) => s + b.pred, 0), a = bs.reduce((s, b) => s + b.act, 0);
+  return {f: p > 0 ? a / p : 1, n: bs.length};
+}
+
+/* ---- drawing ---- */
+const svg = $('roll');
+let last = null;
+function draw() {
+  if (!last) return;
+  const {r, per} = last;
+  const w = svg.clientWidth || 600, h = 190, x0 = 46, x1 = w - 8, y0 = 46, y1 = 132;
+  const segs = [
+    ['In garments', r.inG, 'var(--ind)'],
+    ['Cutting waste', r.cutW, 'url(#hatch)'],
+    ['Defects', r.defect, 'var(--def)'],
+    ['Shrinkage', r.shrink, 'var(--shr)'],
+    ['Roll ends', r.ends, 'var(--end)'],
+    ['Leftover', r.left, 'var(--bg)']
+  ];
+  const tot = r.gross || 1, span = x1 - x0;
+  let x = x0, out = `<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--pale)"/><rect width="3" height="7" fill="var(--pink)"/></pattern></defs>`;
+  out += `<ellipse cx="${(x0 + x1) / 2}" cy="${y1 + 8}" rx="${span / 2}" ry="5" fill="var(--line)" opacity=".6"/>`;
+  segs.forEach(([name, v, fill], i) => {
+    const sw = v / tot * span;
+    if (sw <= 0) return;
+    out += `<rect x="${x}" y="${y0}" width="${sw}" height="${y1 - y0}" fill="${fill}" ${i === 5 ? 'stroke="var(--line)" stroke-dasharray="4 3"' : ''}/>`;
+    if (i === 0 && r.cut > 0) {
+      const step = sw / r.cut;
+      if (step >= 4) for (let k = 1; k < r.cut; k++) out += `<line x1="${x + k * step}" x2="${x + k * step}" y1="${y0}" y2="${y1}" stroke="#fff" stroke-opacity=".25"/>`;
+    }
+    if (sw > 74) out += `<text x="${x + 4}" y="${y0 - 10}" font-size="13" fill="var(--ink)">${name}</text><line x1="${x + .5}" x2="${x + .5}" y1="${y0 - 6}" y2="${y0}" stroke="var(--mut)"/>`;
+    x += sw;
+  });
+  // roll core on the left
+  out += `<rect x="${x0 - 30}" y="${y0 - 18}" width="34" height="${y1 - y0 + 36}" rx="17" fill="var(--indf)"/>`;
+  out += `<ellipse cx="${x0 - 13}" cy="${(y0 + y1) / 2}" rx="7" ry="${(y1 - y0) / 2 + 12}" fill="var(--pale)" opacity=".35"/>`;
+  out += `<text x="${x0}" y="${y1 + 24}" font-size="13" fill="var(--mut)">0 m</text><text x="${x1}" y="${y1 + 24}" font-size="13" fill="var(--mut)" text-anchor="end">${fmt(r.gross)} m</text>`;
+  if (per > 0 && r.cut > 0 && (r.inG / tot * span) / r.cut >= 4) out += `<text x="${x0 + 4}" y="${(y0 + y1) / 2 + 5}" font-size="13" fill="#fff">each stripe = 1 piece</text>`;
+  svg.innerHTML = out;
+}
+const ro = new ResizeObserver(draw); ro.observe(svg);
+
+/* ---- render ---- */
+function row(label, val, pct, color, valText) {
+  return `<div class="row"><span><i class="sw" style="background:${color}"></i>${label}</span><span class="bar"><i style="width:${Math.max(0, Math.min(100, pct))}%;background:${color}"></i></span><em>${valText ?? fmt(val)}</em></div>`;
+}
+function render() {
+  const p = params(), g = G[p.g], r = calc(p);
+  const {f, n} = factor(p.g);
+  const ai = Math.floor(r.good * f);
+  const lo = Math.floor(calc(params({eff: p.eff - 0.03, def: p.def + 0.01})).good * f);
+  const hi = Math.floor(calc(params({eff: Math.min(0.98, p.eff + 0.03), def: Math.max(0, p.def - 0.01)})).good * f);
+  $('bigN').textContent = fmt(ai);
+  $('bigL').textContent = 'finished ' + g.plural;
+  const naive = p.base > 0 ? Math.floor(r.gross / (p.base * 58 / p.W)) : 0;
+  $('bigNote').innerHTML = `From ${fmt(r.gross)} m. Likely between <strong>${fmt(lo)}</strong> and <strong>${fmt(hi)}</strong>. ` +
+    (n ? `<span class="chip">AI-adjusted ×${f.toFixed(2)}</span> learned from ${n} past batch${n > 1 ? 'es' : ''}; formula alone says ${fmt(r.good)}. ` : `Formula estimate; add past batches below to adjust it to your factory. `) +
+    `A plain metres ÷ fabric-per-piece guess would say ${fmt(naive)}.`;
+  last = {r, per: r.avgPer}; draw();
+
+  const fabricCost = r.gross * p.price;
+  const threadM = r.cut * p.thread * 1.1;
+  $('kpis').innerHTML = [
+    [fmt(r.usable) + ' m', 'usable after losses'],
+    [fmt(r.avgPer, 2) + ' m', 'real fabric per piece'],
+    ['₹' + fmt(ai ? fabricCost / ai : 0), 'fabric cost per piece'],
+    [fmt(Math.round(r.usable ? (r.inG / r.gross) * 100 : 0)) + '%', 'of fabric ends up in garments']
+  ].map(([b, s]) => `<div><b>${b}</b><small>${s}</small></div>`).join('');
+
+  const tot = r.gross || 1;
+  $('where').innerHTML = [
+    ['In garments', r.inG, 'var(--ind)'], ['Cutting waste', r.cutW, 'var(--pink)'], ['Defects', r.defect, 'var(--def)'],
+    ['Shrinkage', r.shrink, 'var(--shr)'], ['Roll ends', r.ends, 'var(--end)'], ['Leftover', r.left, 'var(--line)']
+  ].map(([l, v, c]) => row(l, v, v / tot * 100, c, fmt(v, 1) + ' m')).join('') +
+    `<p class="note">Cut ${fmt(r.cut)} pieces; about ${fmt(r.cut - r.good)} lost to sewing rejection.</p>`;
+
+  const maxC = Math.max(1, ...r.cnt);
+  $('sizes').innerHTML = SIZES.map((s, i) => r.ratio[i] > 0 ? row(s, r.cnt[i], r.cnt[i] / maxC * 100, 'var(--ind)') : '').join('');
+
+  $('trims').innerHTML = [[`Thread cones (${fmt(p.cone)} m)`, Math.ceil(threadM / p.cone)]].concat(g.trims.map(([t, q]) => [t, Math.ceil(q * r.cut * 1.03)]))
+    .map(([t, q]) => `<div class="row"><span style="grid-column:1/3">${t}</span><em>${fmt(q)}</em></div>`).join('') +
+    `<p class="note">Includes 10% thread and 3% trim allowance.</p>`;
+
+  // reverse planner
+  const T = Math.max(0, num('target'));
+  const cutNeed = Math.ceil(T / Math.max(f, 0.1) / Math.max(1 - p.rej, 0.01));
+  const usableNeed = cutNeed * r.avgPer;
+  const a1 = usableNeed / Math.max(1 - p.shr, 0.01) / Math.max(1 - p.def, 0.01);
+  let rolls = Math.max(1, Math.ceil(a1 / Math.max(p.len - p.endl, 1)));
+  while (calc(params({rolls})).good * f < T && rolls < 100000) rolls++;
+  const metres = rolls * p.len;
+  $('revOut').innerHTML = isFinite(r.avgPer) && T > 0
+    ? `Order ${fmt(metres)} m — ${fmt(rolls)} roll${rolls > 1 ? 's' : ''} of ${fmt(p.len)} m<small>Makes about ${fmt(Math.floor(calc(params({rolls})).good * f))} ${g.plural} on ${p.W}″ fabric · fabric cost ≈ ₹${fmt(metres * p.price)}. Buy all rolls from one dye lot to avoid shade mismatch.</small>`
+    : `Enter a quantity`;
+
+  renderCal();
+}
+
+function renderCal() {
+  const g = $('garment').value, {f, n} = factor(g);
+  $('calNote').innerHTML = n
+    ? `For ${esc(G[g].plural)}, your factory makes <strong>${f >= 1 ? fmt((f - 1) * 100, 1) + '% more' : fmt((1 - f) * 100, 1) + '% fewer'}</strong> pieces than the formula predicts, across ${n} batch${n > 1 ? 'es' : ''}. Every new estimate above uses this.`
+    : `No batches yet for ${esc(G[g].plural)}. Add one after your next production run.`;
+  $('calTable').tBodies[0].innerHTML = batches.map((b, i) => `<tr>
+    <td>${esc(b.date)}${b.sample ? ' · sample' : ''}</td><td>${esc(G[b.g].name)}</td>
+    <td class="n">${fmt(b.m)}</td><td class="n">${fmt(b.pred)}</td><td class="n">${fmt(b.act)}</td>
+    <td class="n">${fmt(Math.min(b.act, b.pred) / Math.max(b.act, b.pred, 1) * 100, 1)}%</td>
+    <td><button type="button" class="x" data-i="${i}" aria-label="Remove batch">Remove</button></td></tr>`).join('') ||
+    `<tr><td colspan="7">No batches recorded.</td></tr>`;
+}
+
+$('garment').addEventListener('change', () => {
+  const g = G[$('garment').value];
+  $('base').value = g.base.toFixed(2);
+  $('thread').value = g.thread;
+  render();
+});
+$('f').addEventListener('input', e => { if (e.target.id !== 'garment') render(); });
+$('f').addEventListener('submit', e => e.preventDefault());
+$('target').addEventListener('input', render);
+$('calForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const m = num('cal_m'), act = Math.round(num('cal_act')), g = $('garment').value;
+  if (m <= 0 || act < 0) return;
+  const pred = predictFor(g, m);
+  if (pred <= 0) return;
+  batches.unshift({date: today(), g, m, pred, act});
+  save(); render();
+});
+$('calReset').addEventListener('click', () => { batches = seed(); save(); render(); });
+$('calTable').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]');
+  if (!b) return;
+  batches.splice(+b.dataset.i, 1); save(); render();
+});
+
+addEventListener('claude:export', e => e.detail.setRows('#calTable', batches.map(b => ({
+  Date: b.date, Garment: G[b.g].name, 'Fabric (m)': String(b.m), Predicted: String(b.pred), Actual: String(b.act), Sample: b.sample ? 'yes' : 'no'
+}))));
+
+render();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
